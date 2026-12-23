@@ -1,0 +1,33 @@
+name: CI Build & Compose Check
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Compose config
+        run: |
+          cp .env.example .env
+          docker compose config -q
+
+      - name: Build application image
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build with layer cache
+        uses: docker/build-push-action@v6
+        with:
+          context: ./app
+          push: false
+          tags: festival-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=min
